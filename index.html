@@ -1323,11 +1323,6 @@ body{-webkit-tap-highlight-color:transparent;}
     <div class="field-group">
       <label class="field-label">Linha</label>
       <select id="admres-bus" class="filter-select" style="width:100%;box-sizing:border-box;">
-        <option value="7515">7515 Valter</option>
-        <option value="8313">8313 Romualdo</option>
-        <option value="6515">6515 Uniplac</option>
-        <option value="2092">2092 Misto</option>
-        <option value="2074">2074 Elias</option>
       </select>
     </div>
 
@@ -1758,11 +1753,6 @@ body{-webkit-tap-highlight-color:transparent;}
             <span class="filter-label">Ônibus:</span>
             <select class="filter-select" id="adm-bus-filter" onchange="renderAdminTable()">
               <option value="">Todas as linhas</option>
-              <option value="7515">7515 Valter</option>
-              <option value="8313">8313 Romualdo</option>
-              <option value="6515">6515 Uniplac</option>
-              <option value="2092">2092 Misto</option>
-              <option value="2074">2074 Elias</option>
             </select>
           </div>
           <div class="filter-group">
@@ -1859,11 +1849,6 @@ body{-webkit-tap-highlight-color:transparent;}
             <span class="filter-label">Ônibus:</span>
             <select class="filter-select" id="occ-bus-filter" onchange="renderOccupancyCharts()">
               <option value="">Todas as linhas</option>
-              <option value="7515">7515 Valter</option>
-              <option value="8313">8313 Romualdo</option>
-              <option value="6515">6515 Uniplac</option>
-              <option value="2092">2092 Misto</option>
-              <option value="2074">2074 Elias</option>
             </select>
           </div>
         </div>
@@ -1920,11 +1905,6 @@ body{-webkit-tap-highlight-color:transparent;}
         <span class="filter-label">Linha:</span>
         <select class="filter-select" id="dashboard-bus-filter" onchange="setDashboardBusFilter(this.value)">
           <option value="">Todas as linhas</option>
-          <option value="7515">7515 Valter</option>
-          <option value="8313">8313 Romualdo</option>
-          <option value="6515">6515 Uniplac</option>
-          <option value="2092">2092 Misto</option>
-          <option value="2074">2074 Elias</option>
         </select>
       </div>
 
@@ -2114,11 +2094,6 @@ body{-webkit-tap-highlight-color:transparent;}
           <div class="cu-field" id="cu-bus-field" style="display:none;">
             <label class="cu-label">Ônibus do monitor</label>
             <select class="cu-select" id="cu-bus">
-              <option value="7515">7515 Valter</option>
-              <option value="8313">8313 Romualdo</option>
-              <option value="6515">6515 Uniplac</option>
-              <option value="2092">2092 Misto</option>
-              <option value="2074">2074 Elias</option>
             </select>
           </div>
           <div class="cu-field" id="cu-seat-field" style="display:none;">
@@ -2258,11 +2233,6 @@ body{-webkit-tap-highlight-color:transparent;}
       <div class="cu-field" id="eu-bus-field" style="display:none;">
         <label class="cu-label">Ônibus do monitor</label>
         <select class="cu-select" id="eu-bus">
-          <option value="7515">7515 Valter</option>
-          <option value="8313">8313 Romualdo</option>
-          <option value="6515">6515 Uniplac</option>
-          <option value="2092">2092 Misto</option>
-          <option value="2074">2074 Elias</option>
         </select>
       </div>
       <div class="cu-field" id="eu-seat-field" style="display:none;">
@@ -3020,6 +2990,7 @@ const BUSES = [
   { id:'6515', name:'6515 Uniplac',  icon:'🎓', desc:'Linha Uniplac — saída às 06h50' },
   { id:'2092', name:'2092 Misto',    icon:'🔀', desc:'Linha Misto — saída às 09h20' },
   { id:'2074', name:'2074 Elias',    icon:'🚌', desc:'Linha Elias — saída às 07h45' },
+  { id:'2107', name:'2107 Diego',    icon:'🚌', desc:'Linha Diego' },
 ];
 let selectedBus = null;
 
@@ -6188,7 +6159,7 @@ function openEditUser(cpf) {
   document.getElementById('eu-pass').placeholder = 'Deixe em branco para manter a senha atual';
   document.getElementById('eu-role').value = u.role;
   document.getElementById('eu-priority').value = u.priority || 'p2';
-  document.getElementById('eu-bus').value = u.busId || '7515';
+  document.getElementById('eu-bus').value = u.busId || (BUSES[0] ? BUSES[0].id : '');
   document.getElementById('eu-seat').value = u.seat || 1;
   onEuRoleChange();
   document.getElementById('eu-error').classList.remove('show');
@@ -7505,19 +7476,33 @@ async function loadTripReports() {
 
 
 // Popula todos os <select> de ônibus a partir de BUSES (gestão dinâmica)
+// FONTE ÚNICA: toda lista de ônibus do sistema (filtros, reserva manual, cadastro
+// de monitor) sai de BUSES. Para um ônibus aparecer em todos os lugares basta ele
+// estar em Linhas & Pontos (tabela buses) — nenhum <select> tem lista fixa no HTML.
+const BUS_SELECTS = [
+  ['adm-bus-filter',       '<option value="">Todas as linhas</option>'],   // Relação de Passageiros
+  ['occ-bus-filter',       '<option value="">Todas as linhas</option>'],   // Painel de Ocupação
+  ['rt-bus-filter',        '<option value="__all">🚌 Todos os ônibus</option>'], // Tempo Real
+  ['dashboard-bus-filter', '<option value="">Todas as linhas</option>'],   // Dashboard
+  ['admres-bus',           ''],                                            // Nova reserva manual
+  ['cu-bus',               ''],                                            // Novo usuário (monitor)
+  ['eu-bus',               '']                                             // Editar usuário (monitor)
+];
 function populateBusSelects() {
-  const opts = BUSES.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-  [['adm-bus-filter','<option value="">Todas as linhas</option>'],
-   ['occ-bus-filter','<option value="">Todas as linhas</option>'],
-   ['cu-bus',''],
-   ['eu-bus','']].forEach(([id, first]) => {
+  const opts = BUSES.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+  BUS_SELECTS.forEach(([id, first]) => {
     const el = document.getElementById(id);
     if (!el) return;
     const prev = el.value;
     el.innerHTML = first + opts;
     if ([...el.options].some(o => o.value === prev)) el.value = prev;
   });
+  // Filtro do dashboard apontando para uma linha que não existe mais: volta para "todas"
+  if (typeof dashboardBusFilter !== 'undefined' && dashboardBusFilter && !BUSES.some(b => b.id === dashboardBusFilter)) {
+    dashboardBusFilter = '';
+  }
 }
+populateBusSelects(); // já na abertura (antes da primeira sincronização com o banco)
 
 // ---- ADMIN TABS ----
 function switchAdminTab(tab) {
@@ -7735,7 +7720,8 @@ function openAdminNewReservation() {
   document.getElementById('admres-search').value = '';
   document.getElementById('admres-search-results').innerHTML = '';
   document.getElementById('admres-selected-passenger').style.display = 'none';
-  document.getElementById('admres-bus').value = '7515';
+  populateBusSelects();
+  document.getElementById('admres-bus').selectedIndex = 0;
   document.getElementById('admres-date').value = '';
   document.getElementById('admres-seat').value = '';
   document.getElementById('admres-seat-hint').textContent = '';
@@ -7777,7 +7763,9 @@ async function confirmAdminNewReservation() {
   const u = admResSelectedCpf ? USERS[admResSelectedCpf] : null;
   if (!u) { showToast('Selecione um passageiro primeiro.'); return; }
   const busId = document.getElementById('admres-bus').value;
-  const busName = { '7515':'7515 Valter', '8313':'8313 Romualdo', '6515':'6515 Uniplac', '2092':'2092 Misto', '2074':'2074 Elias' }[busId];
+  const busObj = BUSES.find(b => b.id === busId);
+  if (!busObj) { showToast('Escolha a linha (ônibus) da reserva.'); return; }
+  const busName = busObj.name;
   const dateVal = document.getElementById('admres-date').value; // yyyy-mm-dd
   if (!dateVal) { showToast('Escolha o dia da viagem.'); return; }
   const [y, m, d] = dateVal.split('-');
